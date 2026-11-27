@@ -1,0 +1,53 @@
+---
+- name: Configure Nginx site
+  hosts: all
+  become: true
+vars:
+  root_dir: /var/www/demo
+  nginx_port: 8080      # шаг 3: 8081, шаг 6: 8082
+  app_name: Demo App    # шаг 5: например, Demo App v2
+
+  tasks:
+    - name: Install nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Ensure nginx is started and enabled
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Create site directory
+      ansible.builtin.file:
+        path: "{{ root_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Render nginx config
+      ansible.builtin.template:
+        src: templates/nginx.conf.j2
+        dest: /etc/nginx/conf.d/site.conf
+        mode: "0644"
+      notify: Reload nginx config
+
+    - name: Render index page
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: "{{ root_dir }}/index.html"
+        mode: "0644"
+
+    - name: Flush handlers now
+      ansible.builtin.meta: flush_handlers
+
+    - name: Show message after handlers
+      ansible.builtin.debug:
+        msg: "Handlers finished, config applied"
+
+  handlers:
+    - name: Reload nginx config
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
